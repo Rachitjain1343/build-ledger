@@ -36,6 +36,20 @@ Open `http://127.0.0.1:5173/`. The frontend proxies `/api` to Django. On Windows
 
 For a single local server, build the frontend with `npm.cmd run build` and open `http://127.0.0.1:5000/` while Django runs.
 
+## Run with Docker
+
+With Docker Desktop running, keep the Supabase settings in the project-root `.env` and run:
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:8080/`. Docker builds the React frontend and serves it with the Django API through Gunicorn. Supabase provides authentication and project data, and the Docker volume stores Django sessions across container recreation.
+
+For Google sign-in, add `http://localhost:8080/api/auth/google/callback` under **Supabase > Authentication > URL Configuration > Redirect URLs**. Use the same host in the browser and the redirect entry. The Google Cloud OAuth client uses the Supabase project callback.
+
+The Compose port is bound to loopback for local use. To change it, set `BUILDLEDGER_PORT` in `.env` and use the new port in the browser and the Supabase redirect URL.
+
 ## Project roles
 
 | Role | Permissions |

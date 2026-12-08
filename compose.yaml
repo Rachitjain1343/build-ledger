@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:${BUILDLEDGER_PORT:-8080}:8000"
+    volumes:
+      - sessions:/app/backend/.sessions
+
+volumes:
+  sessions:
