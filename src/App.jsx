@@ -17,7 +17,11 @@ import { api } from './lib/api';
 function AuthScreen({ onAuth }) {
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() =>
+    new URLSearchParams(window.location.search).get('auth_error') === 'google'
+      ? 'Google sign-in could not be completed. Please try again.'
+      : ''
+  );
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -41,6 +45,19 @@ function AuthScreen({ onAuth }) {
     }
   }
 
+  async function signInWithGoogle() {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const { url } = await api('/api/auth/google', { method: 'POST' });
+      window.location.assign(url);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
   return <div className="auth-screen">
     <div className="auth-card">
       <div className="auth-brand">▣ BuildLedger</div>
@@ -54,6 +71,9 @@ function AuthScreen({ onAuth }) {
         {notice && <div className="form-notice" role="status">{notice}</div>}
         <button className="primary-button" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Register'}</button>
       </form>
+      <button type="button" className="secondary-button auth-google-button" disabled={busy} onClick={signInWithGoogle}>
+        Continue with Google
+      </button>
       <button className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
         {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
       </button>

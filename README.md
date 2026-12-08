@@ -10,6 +10,14 @@ React dashboard with a Django API, Supabase Auth, and Supabase Postgres for proj
 
 Only the anon/public key is needed. Never put a service role key in frontend code or Git. The provided `.env` is ignored by Git.
 
+## Enable Google sign-in
+
+1. In Google Cloud, create a Web application OAuth client. Under **Authorized redirect URIs**, add the callback shown in the Supabase Google provider settings, usually https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback. If your Google consent screen is in testing mode, add the accounts you will use to test.
+2. In Supabase under **Authentication > Sign In / Providers > Google**, enable Google and enter the OAuth client ID and secret from Google Cloud.
+3. Under **Authentication > URL Configuration**, add the app callback to **Redirect URLs**. For the Vite development URL, use http://127.0.0.1:5173/api/auth/google/callback. If you use localhost, Django directly, or a deployed domain, add the callback with the exact origin you open in your browser.
+
+See the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) for the provider setup.
+
 ## Run locally
 
 From the project root, use two terminals:

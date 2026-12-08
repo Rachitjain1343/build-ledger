@@ -1,11 +1,16 @@
+import base64
+import hashlib
 import json
 import mimetypes
+import secrets
 import uuid
 from decimal import Decimal, InvalidOperation
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, HttpResponseRedirect, JsonResponse
+from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .supabase import SupabaseError, auth, rows
@@ -200,6 +205,46 @@ def sign_in(request):
     request.session.flush()
     remember_session(request, result)
     return JsonResponse({"user": user_payload(result["user"])})
+
+
+def google_sign_in(request):
+    if (bad := require_method(request, "POST")):
+        return bad
+    if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
+        return fail("Supabase is not configured.", 503)
+
+    verifier = secrets.token_urlsafe(32)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
+    request.session["google_code_verifier"] = verifier
+    params = urlencode({
+        "provider": "google",
+        "redirect_to": request.build_absolute_uri(reverse("google-callback")),
+        "code_challenge": challenge.decode("ascii").rstrip("="),
+        "code_challenge_method": "s256",
+    })
+    return JsonResponse({"url": f"{settings.SUPABASE_URL}/auth/v1/authorize?{params}"})
+
+
+def google_callback(request):
+    if (bad := require_method(request, "GET")):
+        return bad
+    verifier = request.session.pop("google_code_verifier", None)
+    code = request.GET.get("code")
+    failure_url = "/?auth_error=google"
+    if not verifier or not code or request.GET.get("error"):
+        return HttpResponseRedirect(failure_url)
+
+    try:
+        result = auth("token?grant_type=pkce", method="POST", data={
+            "auth_code": code,
+            "code_verifier": verifier,
+        })
+    except SupabaseError:
+        return HttpResponseRedirect(failure_url)
+
+    request.session.flush()
+    remember_session(request, result)
+    return HttpResponseRedirect("/")
 
 
 @safe

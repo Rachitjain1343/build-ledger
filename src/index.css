@@ -7,3 +7,10 @@
 @media(max-width:760px){.sidebar{position:relative!important;width:100%!important;height:auto!important;padding:12px!important}.sidebar>div:first-child>div:first-child{margin-bottom:12px!important}.sidebar nav{flex-direction:row!important;overflow-x:auto}.sidebar nav button{white-space:nowrap;width:auto!important}.app-main{margin-left:0;padding:18px}.top-bar{align-items:flex-start;flex-direction:column}.top-actions{width:100%}.top-actions select{flex:1;max-width:unset;min-width:0}.stats-grid,.project-grid,.form-grid{grid-template-columns:1fr}.user-name{display:none}}
 @media(max-width:760px){.two-column-grid{grid-template-columns:1fr!important}}
 @media print{.sidebar,.top-actions,.primary-button,.icon-button,.text-button{display:none!important}.app-main{margin:0;padding:0}.app-shell{background:white}.top-bar{margin-bottom:12px}body{background:white}}
+
+.auth-google-button {
+  width: 100%;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
