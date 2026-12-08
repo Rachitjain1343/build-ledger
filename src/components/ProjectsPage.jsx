@@ -24,8 +24,8 @@ export default function ProjectsPage({ projects, onCreated, setSelectedProjectId
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div className="section-heading">
         <div>
-        <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: '#0F172A', margin: 0 }}>All Active Projects</h2>
-        <span style={{ fontSize: '13px', color: '#64748B' }}>Select a project to view its real-time cost ledger and stage progress</span>
+        <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--ink)', margin: 0 }}>All Active Projects</h2>
+        <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Select a project to view its real-time cost ledger and stage progress</span>
         </div>
         <button className="primary-button" onClick={() => setCreating(!creating)}><Plus size={16} /> New Project</button>
       </div>
@@ -45,39 +45,38 @@ export default function ProjectsPage({ projects, onCreated, setSelectedProjectId
       <div className="project-grid">
         {Object.entries(projects).map(([key, project]) => (
           <div key={key} style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '12px',
+            backgroundColor: 'var(--paper)',
+            borderRadius: 'var(--radius)',
             padding: '20px',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            border: '1px solid var(--line)',
             display: 'flex',
             flexDirection: 'column',
             justify: 'space-between'
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                <div style={{ backgroundColor: '#EFF6FF', padding: '10px', borderRadius: '10px' }}>
-                  <Building2 size={20} color="#2563EB" />
+                <div style={{ backgroundColor: 'var(--accent-wash)', padding: '10px', borderRadius: 'var(--radius)' }}>
+                  <Building2 size={20} color="var(--accent-ink)" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#0F172A', margin: 0 }}>{project.name}</h3>
-                  <span style={{ fontSize: '11px', color: '#16A34A', fontWeight: '600' }}>{project.statusBadge}</span>
+                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: 'var(--ink)', margin: 0 }}>{project.name}</h3>
+                  <span className={project.statusBadge === 'Over Budget' ? 'is-negative' : 'is-positive'}>{project.statusBadge}</span>
                   <span className="role-badge" style={{ marginLeft: 8 }}>{project.role}</span>
                 </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', margin: '16px 0', fontSize: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748B' }}>Total Budget:</span>
-                  <strong style={{ color: '#0F172A' }}>{project.revisedDesignerBudget}</strong>
+                  <span style={{ color: 'var(--muted)' }}>Total Budget:</span>
+                  <strong className="figure" style={{ color: 'var(--ink)' }}>{project.revisedDesignerBudget}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748B' }}>Spent to Date:</span>
-                  <strong style={{ color: '#2563EB' }}>{project.totalSpentToDate}</strong>
+                  <span style={{ color: 'var(--muted)' }}>Spent to Date:</span>
+                  <strong className="figure" style={{ color: 'var(--accent-ink)' }}>{project.totalSpentToDate}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748B' }}>Remaining:</span>
-                  <strong style={{ color: '#16A34A' }}>{project.remainingBudget}</strong>
+                  <span style={{ color: 'var(--muted)' }}>Remaining:</span>
+                  <strong className="figure" style={{ color: 'var(--positive)' }}>{project.remainingBudget}</strong>
                 </div>
               </div>
             </div>
@@ -88,11 +87,11 @@ export default function ProjectsPage({ projects, onCreated, setSelectedProjectId
                 setActivePage('dashboard');
               }}
               style={{
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #CBD5E1',
+                backgroundColor: 'var(--canvas)',
+                border: '1px solid var(--line)',
                 padding: '10px',
-                borderRadius: '8px',
-                color: '#2563EB',
+                borderRadius: 'var(--radius)',
+                color: 'var(--accent-ink)',
                 fontWeight: '600',
                 fontSize: '12px',
                 display: 'flex',

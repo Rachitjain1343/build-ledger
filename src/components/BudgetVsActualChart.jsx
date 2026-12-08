@@ -1,35 +1,24 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+﻿import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import Panel from './Panel';
 
-export default function BudgetVsActualChart({ data, isLakhs }) {
+export default function BudgetVsActualChart({ data, budget, isLakhs }) {
+  const unit = isLakhs ? 'L' : 'Cr';
+  const target = budget / (isLakhs ? 100000 : 10000000);
   return (
-    <div style={{
-      backgroundColor: '#FFFFFF',
-      borderRadius: '12px',
-      padding: '20px',
-      border: '1px solid #E2E8F0',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 'bold', margin: 0, color: '#0F172A' }}>Cumulative Spend Tracking</h3>
-          <span style={{ fontSize: '12px', color: '#64748B' }}>
-            Budget vs Actual Outflow ({isLakhs ? 'in Lakhs' : 'in Crores'})
-          </span>
-        </div>
-      </div>
-
-      <div style={{ width: '100%', height: 240 }}>
+    <Panel title="Cumulative costs" className="overview-trend">
+      <p className="chart-note">Recorded expense sequence · amounts in {isLakhs ? 'lakhs' : 'crores'} · dashed line shows the revised budget</p>
+      <div className="overview-chart" role="img" aria-label={'Cumulative recorded costs. Revised budget: ' + target + ' ' + unit + '. Recorded total: ' + data.at(-1)?.ActualSpent + ' ' + unit + '.'}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-            <XAxis dataKey="stage" stroke="#94A3B8" fontSize={11} tickLine={false} />
-            <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} unit={isLakhs ? "L" : "Cr"} />
-            <Tooltip formatter={(value) => [`₹${value} ${isLakhs ? 'Lakhs' : 'Cr'}`]} />
-            <Line type="monotone" dataKey="DesignerBudget" name="Budget" stroke="#2563EB" strokeWidth={2} strokeDasharray="5 5" dot={false} />
-            <Line type="monotone" dataKey="ActualSpent" name="Actual Spent" stroke="#16A34A" strokeWidth={2.5} dot={{ r: 5, fill: '#16A34A' }} connectNulls={false} />
+          <LineChart data={data} margin={{ top: 12, right: 15, left: 0, bottom: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="stage" stroke="var(--muted)" fontSize={11} tickLine={false} minTickGap={32} />
+            <YAxis stroke="var(--muted)" fontSize={11} unit={unit} domain={[0, Math.max(target, data.at(-1)?.ActualSpent ?? 0, 0.01)]} />
+            <Tooltip formatter={value => ['₹' + value + ' ' + unit, 'Recorded costs']} />
+            <ReferenceLine y={target} stroke="var(--accent-ink)" strokeDasharray="5 4" />
+            <Line type="linear" dataKey="ActualSpent" name="Recorded costs" stroke="var(--positive)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </Panel>
   );
 }

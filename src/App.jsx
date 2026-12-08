@@ -11,7 +11,7 @@ import BudgetVsActualPage from './components/BudgetVsActualPage';
 import StagesPage from './components/StagesPage';
 import ContractsPage from './components/ContractsPage';
 import TeamPage from './components/TeamPage';
-import { Wallet, CircleDollarSign, TrendingDown, Users, LogOut } from 'lucide-react';
+import EmptyState from './components/EmptyState';
 import { api } from './lib/api';
 
 function AuthScreen({ onAuth }) {
@@ -60,7 +60,7 @@ function AuthScreen({ onAuth }) {
 
   return <div className="auth-screen">
     <div className="auth-card">
-      <div className="auth-brand">▣ BuildLedger</div>
+      <div className="auth-brand">BUILDLEDGER</div>
       <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
       <p>Track construction budgets and expenses in one place.</p>
       <form onSubmit={submit} className="form-stack">
@@ -87,6 +87,7 @@ export default function App() {
   const [projects, setProjects] = useState({});
   const [activePage, setActivePage] = useState('dashboard');
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [expenseEntryProjectId, setExpenseEntryProjectId] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -107,6 +108,7 @@ export default function App() {
       setUser(null);
       setProjects({});
       setSelectedProjectId('');
+      setExpenseEntryProjectId('');
       setActivePage('dashboard');
     } catch (err) { setError(err.message); }
   }
@@ -120,41 +122,54 @@ export default function App() {
   if (!user) return <AuthScreen onAuth={setUser} />;
 
   const currentProject = projects[selectedProjectId];
-  const isLakhs = currentProject?.unit !== 'Cr';
+  const canRecord = currentProject && currentProject.role !== 'viewer';
+  const spent = (currentProject?.stageCosts ?? []).reduce((sum, row) => sum + Math.round(row.totalCost * 100), 0) / 100;
+  const overBudget = currentProject?.statusBadge === 'Over Budget';
+
+  function navigate(page) {
+    setExpenseEntryProjectId('');
+    setActivePage(page);
+  }
+
+  function recordExpense() {
+    setExpenseEntryProjectId(currentProject.id);
+    setActivePage('costs');
+  }
 
   return <div className="app-shell">
-    <Sidebar activePage={activePage} setActivePage={setActivePage} />
+    <Sidebar activePage={activePage} setActivePage={navigate} userName={user.name} onLogout={logout} />
     <main className="app-main">
       <header className="top-bar">
         <div>
           <h1>{activePage === 'projects' ? 'Projects' : currentProject?.name || 'BuildLedger'}</h1>
-          <p>Construction cost and contractor payment tracking</p>
         </div>
         <div className="top-actions">
-          {currentProject && <select aria-label="Select project" value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>
+          {currentProject && <select aria-label="Select project" value={selectedProjectId} onChange={event => {
+            setExpenseEntryProjectId('');
+            setSelectedProjectId(event.target.value);
+          }}>
             {Object.entries(projects).map(([id, project]) => <option key={id} value={id}>{project.name}</option>)}
           </select>}
-          <span className="user-name">{user.name}</span>
-          <button className="icon-button" title="Log out" aria-label="Log out" onClick={logout}><LogOut size={18} /></button>
+          {activePage === 'dashboard' && canRecord && <button type="button" className="primary-button" onClick={recordExpense}>Record expense</button>}
         </div>
       </header>
       {error && <div className="form-error" role="alert">{error}</div>}
-      {activePage === 'projects' && <ProjectsPage projects={projects} onCreated={updateProject} setSelectedProjectId={setSelectedProjectId} setActivePage={setActivePage} />}
-      {!currentProject && activePage !== 'projects' && <div className="empty-state">No projects yet. <button className="text-button" onClick={() => setActivePage('projects')}>Create a project</button></div>}
-      {currentProject && activePage === 'dashboard' && <>
-        <div className="stats-grid">
-          <StatCard title="Total Budget" value={currentProject.revisedDesignerBudget} subtext={`Initial: ${currentProject.initialEstimate}`} icon={Wallet} />
-          <StatCard title="Total Spent to Date" value={currentProject.totalSpentToDate} subtext="Recorded expenses" icon={CircleDollarSign} />
-          <StatCard title="Remaining Balance" value={currentProject.remainingBudget} badge={currentProject.statusBadge} badgeColor={currentProject.statusBadge === 'Over Budget' ? '#DC2626' : '#16A34A'} badgeBg={currentProject.statusBadge === 'Over Budget' ? '#FEE2E2' : '#DCFCE7'} icon={TrendingDown} />
-          <StatCard title="Active Contractors" value={currentProject.activeContractors} subtext="On-site teams" icon={Users} />
-        </div>
-        <div className="charts-grid">
-          <BudgetVsActualChart data={currentProject.chartData} isLakhs={isLakhs} />
-          <CostStatusChart data={currentProject.costStatus} totalBudget={currentProject.revisedDesignerBudget} isLakhs={isLakhs} />
-        </div>
-        <DashboardTables stageCosts={currentProject.stageCosts} upcomingPayments={currentProject.upcomingPayments} />
-      </>}
-      {currentProject && activePage === 'costs' && <CostsPage key={currentProject.id} currentProject={currentProject} onUpdated={updateProject} />}
+      {activePage === 'projects' && <ProjectsPage projects={projects} onCreated={updateProject} setSelectedProjectId={setSelectedProjectId} setActivePage={navigate} />}
+      {!currentProject && activePage !== 'projects' && <EmptyState title="No projects yet" action={<button className="primary-button" onClick={() => navigate('projects')}>Open projects</button>}>
+        Create a project to set a budget and track construction expenses.
+      </EmptyState>}
+      {currentProject && activePage === 'dashboard' && <div className="overview">
+        <dl className="panel metric-strip" aria-label="Project cost summary">
+          <StatCard title="Revised budget" value={currentProject.revisedDesignerBudget} subtext={'Initial: ' + currentProject.initialEstimate} />
+          <StatCard title="Total spent" value={currentProject.totalSpentToDate} subtext={currentProject.stageCosts.length ? 'Recorded expenses' : 'No recorded expenses'} />
+          <StatCard title={overBudget ? 'Budget overrun' : 'Available'} value={overBudget ? currentProject.remainingBudget.replace('-', '') : currentProject.remainingBudget} subtext={currentProject.statusBadge} />
+          <StatCard title="Contractors" value={currentProject.contractors} subtext="Active teams" />
+        </dl>
+        <CostStatusChart spent={spent} budget={currentProject.budget} spentLabel={currentProject.totalSpentToDate} balanceLabel={currentProject.remainingBudget} overBudget={overBudget} />
+        <DashboardTables project={currentProject} onRecordExpense={canRecord ? recordExpense : undefined} onOpenLedger={() => navigate('costs')} onOpenContracts={() => navigate('contracts')} />
+        {currentProject.stageCosts.length > 0 && <BudgetVsActualChart data={currentProject.chartData} budget={currentProject.budget} isLakhs={currentProject.unit !== 'Cr'} />}
+      </div>}
+      {currentProject && activePage === 'costs' && <CostsPage key={currentProject.id} currentProject={currentProject} onUpdated={updateProject} startNewExpense={expenseEntryProjectId === currentProject.id} />}
       {currentProject && activePage === 'budget' && <BudgetVsActualPage key={currentProject.id} currentProject={currentProject} onUpdated={updateProject} />}
       {currentProject && activePage === 'stages' && <StagesPage currentProject={currentProject} />}
       {currentProject && activePage === 'contracts' && <ContractsPage currentProject={currentProject} />}

@@ -1,65 +1,55 @@
-import { FileText } from 'lucide-react';
+﻿import Panel from './Panel';
+import EmptyState from './EmptyState';
 
-export default function DashboardTables({ stageCosts, upcomingPayments }) {
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+const recordedDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export default function DashboardTables({ project, onRecordExpense, onOpenLedger, onOpenContracts }) {
+  const recentExpenses = project.stageCosts.slice(-6).reverse();
+  const revision = project.budget - project.initialBudget;
+  const revisionLabel = (revision > 0 ? '+' : '') + money.format(revision);
+
   return (
-    <div className="dashboard-tables" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '20px' }}>
-      
-      {/* Stage Breakdown Table */}
-      <div className="table-scroll" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#0F172A', margin: '0 0 16px 0' }}>
-          Stage Wise Expense Breakdown
-        </h3>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
-              <th style={{ paddingBottom: '10px' }}>Stage</th>
-              <th style={{ paddingBottom: '10px' }}>Category</th>
-              <th style={{ paddingBottom: '10px', textAlign: 'right' }}>Material</th>
-              <th style={{ paddingBottom: '10px', textAlign: 'right' }}>Labor</th>
-              <th style={{ paddingBottom: '10px', textAlign: 'right' }}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stageCosts.map((row, idx) => (
-              <tr key={idx} style={{ borderBottom: idx !== stageCosts.length - 1 ? '1px solid #F1F5F9' : 'none' }}>
-                <td style={{ padding: '10px 0', fontWeight: '500', color: '#1E293B' }}>{row.stage}</td>
-                <td style={{ padding: '10px 0', color: '#64748B' }}>{row.category}</td>
-                <td style={{ padding: '10px 0', textAlign: 'right', color: '#475569' }}>₹{row.materialCost.toLocaleString('en-IN')}</td>
-                <td style={{ padding: '10px 0', textAlign: 'right', color: '#475569' }}>₹{row.laborCost.toLocaleString('en-IN')}</td>
-                <td style={{ padding: '10px 0', textAlign: 'right', fontWeight: '600', color: '#0F172A' }}>₹{row.totalCost.toLocaleString('en-IN')}</td>
-              </tr>
+    <div className="overview-panels">
+      <Panel title="Recent transactions" action={recentExpenses.length > 0 && <button className="text-button" onClick={onOpenLedger}>Open ledger</button>}>
+        {recentExpenses.length === 0 ? (
+          <EmptyState title="No expenses recorded" action={onRecordExpense && <button className="secondary-button" onClick={onRecordExpense}>Record expense</button>}>
+            {onRecordExpense ? 'Add the first material or labour cost to start tracking spend.' : 'Recorded costs will appear here when added by your project team.'}
+          </EmptyState>
+        ) : (
+          <div className="table-scroll recent-table" tabIndex={0} role="region" aria-label="Recent transactions">
+            <table>
+              <thead><tr><th scope="col">Stage or item</th><th scope="col">Recorded</th><th scope="col">Amount</th></tr></thead>
+              <tbody>
+                {recentExpenses.map(expense => (
+                  <tr key={expense.id}>
+                    <td><strong>{expense.stage}</strong><small>{expense.category}</small></td>
+                    <td>{expense.createdAt ? recordedDate.format(new Date(expense.createdAt)) : '—'}</td>
+                    <td className="figure">{money.format(expense.totalCost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      <Panel title="Project summary">
+        <dl className="summary-list">
+          <div><dt>Budget revision</dt><dd className="figure">{revisionLabel}</dd></div>
+          <div><dt>Active teams</dt><dd className="figure">{project.contractors}</dd></div>
+          <div><dt>Recorded spend</dt><dd className="figure">{project.totalSpentToDate}</dd></div>
+          <div><dt>Budget status</dt><dd className={project.statusBadge === 'Over Budget' ? 'is-negative' : 'is-positive'}>{project.statusBadge}</dd></div>
+        </dl>
+      </Panel>
+      {project.upcomingPayments.length > 0 && (
+        <Panel title="Pending payments" className="overview-payments" action={<button className="text-button" onClick={onOpenContracts}>View contracts</button>}>
+          <ul className="payment-list">
+            {project.upcomingPayments.map((payment, index) => (
+              <li key={index}><div><strong>{payment.item}</strong><small>{payment.vendor} · {payment.dueDate}</small></div><strong className="figure">{payment.balanceDue}</strong></li>
             ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pending Vendor Payments */}
-      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#0F172A', margin: 0 }}>Pending Payments</h3>
-          <span style={{ fontSize: '12px', color: '#2563EB', fontWeight: '500' }}>Active Dues</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {upcomingPayments.map((pay, idx) => (
-            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', backgroundColor: '#F8FAFC', borderRadius: '8px' }}>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <div style={{ backgroundColor: '#EFF6FF', padding: '8px', borderRadius: '8px' }}>
-                  <FileText size={16} color="#2563EB" />
-                </div>
-                <div>
-                  <p style={{ fontSize: '12px', fontWeight: '600', color: '#1E293B', margin: 0 }}>{pay.item}</p>
-                  <span style={{ fontSize: '11px', color: '#64748B' }}>{pay.vendor}</span>
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#EF4444', display: 'block' }}>Due: {pay.balanceDue}</span>
-                <span style={{ fontSize: '10px', color: '#94A3B8' }}>{pay.dueDate}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }
